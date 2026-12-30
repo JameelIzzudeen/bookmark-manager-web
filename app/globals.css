@@ -38,3 +38,15 @@ body {
 @utility menu-panel-item {
   @apply block text-left px-6 py-2 text-sm text-[#333333] hover:bg-menu-panel-item-background-hover;
 }
+
+@utility input-container {
+  @apply bg-[#E1E3E1] border-[#747775ff] hover:bg-[#D1D3D1] group-focus-within:border-[#0B57D0];
+}
+
+@utility modal-input-container {
+  @apply flex p-2.5 rounded-t-lg border-b group-focus-within:border-b-2;
+}
+
+@utility input {
+  @apply text-[13px] h-fit w-full focus:outline-hidden caret-[#0B57D0];
+}

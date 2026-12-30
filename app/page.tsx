@@ -1,6 +1,8 @@
 "use client";
+import FormDialog from "@/components/FormDialog";
+import { error } from "console";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FaRegBookmark, FaSearch } from "react-icons/fa";
 import { LuPenLine, LuTrash } from "react-icons/lu";
 import { VscKebabVertical } from "react-icons/vsc";
@@ -30,30 +32,8 @@ function normalizeUrl(input: string): string {
   }
 }
 
-function handleKebab() {
-  console.log("Kebab");
-}
-
-function addBookmark() {
-  console.log("add bookmark");
-}
 function addTag() {
   console.log("add Tag");
-}
-
-async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-  e.preventDefault();
-  const form = new FormData(e.currentTarget);
-
-  const res = await fetch("/api/bookmark", {
-    method: "POST",
-    headers: { "Content-Type": "application" },
-    body: JSON.stringify({
-      title: form.get("title"),
-      url: form.get("url"),
-      tags: form.get("tags"),
-    }),
-  });
 }
 
 export default function Home() {
@@ -61,12 +41,38 @@ export default function Home() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  //TODO: TEMP CODE
+
+  //  /TEMP CODE
+
+  const loadBookmark = useCallback(async () => {
     fetch("/api/bookmark")
       .then((res) => res.json())
       .then(setBookmarks);
   }, []);
+
+  async function addBookmark(data: FormData) {
+    const res = await fetch("/api/bookmark", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: data.get("title"),
+        url: data.get("url"),
+      }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.error, { cause: body.field });
+    }
+    loadBookmark();
+    console.log("Add Bookmark Submitted");
+  }
+
+  useEffect(() => {
+    loadBookmark();
+  }, [loadBookmark]);
 
   useEffect(() => {
     fetch("/api/tag")
@@ -95,6 +101,7 @@ export default function Home() {
         </h1>
         {/* <p className="text-sm text-[#6B6B6B]">{bookmarks.length} bookmarks</p> */}
         <div
+          ref={menuRef}
           data-open={isOpen}
           className="flex items-center justify-center relative rounded-full hover:bg-main-content-background-hover data-[open=true]:bg-main-content-background-hover"
         >
@@ -104,7 +111,10 @@ export default function Home() {
           />
           {isOpen && (
             <div className="absolute menu-panel">
-              <button className="menu-panel-item" onClick={addBookmark}>
+              <button
+                className="menu-panel-item"
+                onClick={() => dialogRef.current?.showModal()}
+              >
                 Add new bookmark
               </button>
               <button className="menu-panel-item" onClick={addTag}>
@@ -114,24 +124,15 @@ export default function Home() {
           )}
         </div>
       </div>
-      {/* <div className="flex gap-2.5">
-        <input
-          type="text"
-          className="border border-[#DADADA] placeholder:text-[#6B6B6B] rounded-[10px] h-11 px-3.5 py-3 flex-2"
-          placeholder="Paste a URL"
-          name="url"
-        />
-        <input
-          type="text"
-          className="border border-[#DADADA] placeholder:text-[#6B6B6B] rounded-[10px] h-11 px-3.5 py-3 flex-1"
-          placeholder="Tags"
-        />
-        <input
-          type="button"
-          className="bg-[#2B50E6] text-white rounded-[10px] px-5.5 py-3 text-sm"
-          value="Save"
-        />
-      </div> */}
+      <FormDialog
+        ref={dialogRef}
+        title="Add bookmark"
+        fields={[
+          { name: "title", label: "Name" },
+          { name: "url", label: "URL" },
+        ]}
+        onSubmit={addBookmark}
+      />
       <div className="relative">
         <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B6B6B]" />
         <input
