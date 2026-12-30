@@ -2,7 +2,13 @@
 import FormDialog from "@/components/FormDialog";
 import { error } from "console";
 import Image from "next/image";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  SubmitEvent,
+} from "react";
 import { FaRegBookmark, FaSearch } from "react-icons/fa";
 import { LuPenLine, LuTrash } from "react-icons/lu";
 import { VscKebabVertical } from "react-icons/vsc";
@@ -70,6 +76,13 @@ export default function Home() {
     }
     loadBookmark();
     console.log("Add Bookmark Submitted");
+  }
+
+  async function deleteBookmark(bookmarkId: number) {
+    const res = await fetch(`/api/bookmark/${bookmarkId}`, {
+      method: "DELETE",
+    });
+    loadBookmark();
   }
 
   async function addTag(data: FormData) {
@@ -228,7 +241,10 @@ export default function Home() {
                   <LuPenLine className="size-4.5" />
                 </div>
                 <div className="flex items-center justify-center size-11">
-                  <LuTrash className="size-4.5" />
+                  <LuTrash
+                    className="size-4.5"
+                    onClick={() => deleteBookmark(bookmark.id)}
+                  />
                 </div>
               </div>
             </li>
