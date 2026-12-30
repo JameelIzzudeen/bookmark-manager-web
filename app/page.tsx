@@ -32,16 +32,13 @@ function normalizeUrl(input: string): string {
   }
 }
 
-function addTag() {
-  console.log("add Tag");
-}
-
 export default function Home() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const bookmarkDialogRef = useRef<HTMLDialogElement>(null);
+  const tagDialogRef = useRef<HTMLDialogElement>(null);
 
   //TODO: TEMP CODE
 
@@ -51,6 +48,11 @@ export default function Home() {
     fetch("/api/bookmark")
       .then((res) => res.json())
       .then(setBookmarks);
+  }, []);
+  const loadTag = useCallback(async () => {
+    fetch("/api/tag")
+      .then((res) => res.json())
+      .then(setTags);
   }, []);
 
   async function addBookmark(data: FormData) {
@@ -70,15 +72,28 @@ export default function Home() {
     console.log("Add Bookmark Submitted");
   }
 
+  async function addTag(data: FormData) {
+    const res = await fetch("/api/tag", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: data.get("name"),
+      }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body.error, { cause: body.field });
+    }
+    loadTag();
+  }
+
   useEffect(() => {
     loadBookmark();
   }, [loadBookmark]);
 
   useEffect(() => {
-    fetch("/api/tag")
-      .then((res) => res.json())
-      .then(setTags);
-  }, []);
+    loadTag();
+  }, [loadTag]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -113,11 +128,20 @@ export default function Home() {
             <div className="absolute menu-panel">
               <button
                 className="menu-panel-item"
-                onClick={() => dialogRef.current?.showModal()}
+                onClick={() => {
+                  bookmarkDialogRef.current?.showModal();
+                  setIsOpen(false);
+                }}
               >
                 Add new bookmark
               </button>
-              <button className="menu-panel-item" onClick={addTag}>
+              <button
+                className="menu-panel-item"
+                onClick={() => {
+                  tagDialogRef.current?.showModal();
+                  setIsOpen(false);
+                }}
+              >
                 Add new tag
               </button>
             </div>
@@ -125,13 +149,19 @@ export default function Home() {
         </div>
       </div>
       <FormDialog
-        ref={dialogRef}
+        ref={bookmarkDialogRef}
         title="Add bookmark"
         fields={[
           { name: "title", label: "Name" },
           { name: "url", label: "URL" },
         ]}
         onSubmit={addBookmark}
+      />
+      <FormDialog
+        ref={tagDialogRef}
+        title="Add tag"
+        fields={[{ name: "name", label: "Name" }]}
+        onSubmit={addTag}
       />
       <div className="relative">
         <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B6B6B]" />
