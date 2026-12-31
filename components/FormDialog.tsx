@@ -5,7 +5,7 @@ import { RefObject, SubmitEvent, useState } from "react";
 type Props = {
   ref: RefObject<HTMLDialogElement | null>;
   title: string;
-  fields: { name: string; label: string }[];
+  fields: { name: string; label: string; defaultValue?: string }[];
   onSubmit: (data: FormData) => void | Promise<void>;
 };
 
@@ -55,6 +55,7 @@ export default function FormDialog({ ref, title, fields, onSubmit }: Props) {
                   type="text"
                   className="input"
                   name={field.name}
+                  defaultValue={field.defaultValue}
                   required
                 />
               </span>

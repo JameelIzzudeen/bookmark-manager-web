@@ -1,112 +1,24 @@
 "use client";
+import { BookmarkItem } from "@/components/BookmarkItem";
 import FormDialog from "@/components/FormDialog";
-import { error } from "console";
-import Image from "next/image";
-import React, {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  SubmitEvent,
-} from "react";
+import { useBookmarks } from "@/hooks/useBookmarks";
+import { useTags } from "@/hooks/useTags";
+import { Tag } from "@/types/tag";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FaRegBookmark, FaSearch } from "react-icons/fa";
-import { LuPenLine, LuTrash } from "react-icons/lu";
 import { VscKebabVertical } from "react-icons/vsc";
 
-interface Bookmark {
-  id: number;
-  title: string;
-  url: string;
-  created_at: string;
-  updated_at: string;
-  tags: Tag[];
-}
-
-interface Tag {
-  id: number;
-  name: string;
-  created_at: string;
-  updated_at: string;
-}
-
-function normalizeUrl(input: string): string {
-  try {
-    const withProto = /^https?:\/\//i.test(input) ? input : `https://${input}`;
-    return new URL(withProto).href;
-  } catch {
-    return ""; // invalid URL
-  }
-}
-
 export default function Home() {
-  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const bookmarkDialogRef = useRef<HTMLDialogElement>(null);
   const tagDialogRef = useRef<HTMLDialogElement>(null);
+  const { bookmarks, addBookmark } = useBookmarks();
+  const { tags, addTag } = useTags();
 
   //TODO: TEMP CODE
 
   //  /TEMP CODE
-
-  const loadBookmark = useCallback(async () => {
-    fetch("/api/bookmark")
-      .then((res) => res.json())
-      .then(setBookmarks);
-  }, []);
-  const loadTag = useCallback(async () => {
-    fetch("/api/tag")
-      .then((res) => res.json())
-      .then(setTags);
-  }, []);
-
-  async function addBookmark(data: FormData) {
-    const res = await fetch("/api/bookmark", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: data.get("title"),
-        url: data.get("url"),
-      }),
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => null);
-      throw new Error(body?.error, { cause: body.field });
-    }
-    loadBookmark();
-    console.log("Add Bookmark Submitted");
-  }
-
-  async function deleteBookmark(bookmarkId: number) {
-    const res = await fetch(`/api/bookmark/${bookmarkId}`, {
-      method: "DELETE",
-    });
-    loadBookmark();
-  }
-
-  async function addTag(data: FormData) {
-    const res = await fetch("/api/tag", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: data.get("name"),
-      }),
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => null);
-      throw new Error(body.error, { cause: body.field });
-    }
-    loadTag();
-  }
-
-  useEffect(() => {
-    loadBookmark();
-  }, [loadBookmark]);
-
-  useEffect(() => {
-    loadTag();
-  }, [loadTag]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -127,7 +39,6 @@ export default function Home() {
           <FaRegBookmark className="text-blue-600" />
           Bookmark Manager
         </h1>
-        {/* <p className="text-sm text-[#6B6B6B]">{bookmarks.length} bookmarks</p> */}
         <div
           ref={menuRef}
           data-open={isOpen}
@@ -202,52 +113,7 @@ export default function Home() {
         </div>
         <ul className="divide-y divide-gray-200 border-y border-gray-200">
           {bookmarks.map((bookmark) => (
-            <li
-              key={bookmark.id}
-              className="flex items-center [&:has(a:hover)_.hl]:bg-main-content-background-hover"
-            >
-              <div className="flex w-full items-center py-2 gap-3.5 hl">
-                <div className="flex items-center">
-                  <Image
-                    src="globe.svg"
-                    alt="Bookmark Icon"
-                    width={32}
-                    height={32}
-                  />
-                </div>
-                <div className="flex-auto hl">
-                  <a
-                    href={normalizeUrl(bookmark.url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <h4 className="font-medium">{bookmark.title}</h4>
-                    <p className="text-[#6B6B6B] text-xs">{bookmark.url}</p>
-                  </a>
-                </div>
-                <div className="flex w-fit h-fit items-center gap-x-1.5 ">
-                  {bookmark.tags.map((tag) => (
-                    <div
-                      className="flex justify-center rounded-full bg-[#F3F3F3] text-[#444444] text-xs px-2.5 py-0.75"
-                      key={tag.id}
-                    >
-                      <p>{tag.name}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="flex items-center">
-                <div className="flex items-center justify-center size-11">
-                  <LuPenLine className="size-4.5" />
-                </div>
-                <div className="flex items-center justify-center size-11">
-                  <LuTrash
-                    className="size-4.5"
-                    onClick={() => deleteBookmark(bookmark.id)}
-                  />
-                </div>
-              </div>
-            </li>
+            <BookmarkItem key={bookmark.id} bookmark={bookmark} />
           ))}
         </ul>
       </div>
